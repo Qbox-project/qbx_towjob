@@ -262,14 +262,11 @@ RegisterNetEvent('jobs:client:ToggleNpc', function()
     end
 end)
 
-RegisterNetEvent('qb-tow:client:TowVehicle', function()
-    local vehicle = cache.vehicle
+---@param vehicle number | false
+---@param targetVehicle? number
+local function toggleTow(vehicle, targetVehicle)
     if isTowVehicle(vehicle) then
         if not CurrentTow then
-            local coordA = GetEntityCoords(cache.ped)
-            local coordB = GetOffsetFromEntityInWorldCoords(cache.ped, 0.0, -30.0, 0.0)
-            local targetVehicle = getVehicleInDirection(coordA, coordB)
-
             if NpcOn and CurrentLocation then
                 if GetEntityModel(targetVehicle) ~= joaat(CurrentLocation.model) then
                     exports.qbx_core:Notify(locale("error.vehicle_not_correct"), "error")
@@ -277,45 +274,44 @@ RegisterNetEvent('qb-tow:client:TowVehicle', function()
                 end
             end
 
-            if cache.vehicle then
-                if vehicle ~= targetVehicle then
-                    local towPos = GetEntityCoords(vehicle)
-                    local targetPos = GetEntityCoords(targetVehicle)
-                    if #(towPos - targetPos) < 11.0 then
-                        if lib.progressBar({
-                            duration = 5000,
-                            label = locale("mission.towing_vehicle"),
-                            useWhileDead = false,
-                            canCancel = true,
-                            disable = {
-                                car = true,
-                            },
-                            anim = {
-                                dict = 'mini@repair',
-                                clip = 'fixing_a_ped'
-                            },
-                        }) then
-                            StopAnimTask(cache.ped, "mini@repair", "fixing_a_ped", 1.0)
-                            AttachEntityToEntity(targetVehicle, vehicle, GetEntityBoneIndexByName(vehicle, 'bodyshell'), 0.0, -1.5 + -0.85, 0.0 + 1.15, 0, 0, 0, true, true, false, true, 0, true)
-                            FreezeEntityPosition(targetVehicle, true)
-                            CurrentTow = targetVehicle
-                            if NpcOn then
-                                RemoveBlip(CurrentBlip)
-                                exports.qbx_core:Notify(locale("mission.goto_depot"), "inform", 5000)
-                                CurrentBlip2 = AddBlipForCoord(sharedConfig.locations["dropoff"].coords.x, sharedConfig.locations["dropoff"].coords.y, sharedConfig.locations["dropoff"].coords.z)
-                                SetBlipColour(CurrentBlip2, 3)
-                                SetBlipRoute(CurrentBlip2, true)
-                                SetBlipRouteColour(CurrentBlip2, 3)
-                                drawDropOff = true
-                                drawDropOffMarker()
-                                --remove zone
-                                CurrentLocation.zoneCombo:remove()
-                            end
-                            exports.qbx_core:Notify(locale("mission.vehicle_towed"), "success")
-                        else
-                            StopAnimTask(cache.ped, "mini@repair", "fixing_a_ped", 1.0)
-                            exports.qbx_core:Notify(locale("error.failed"), "error")
+            if vehicle ~= targetVehicle then
+                local towPos = GetEntityCoords(vehicle)
+                local targetPos = GetEntityCoords(targetVehicle)
+                if #(towPos - targetPos) < 11.0 then
+                    if lib.progressBar({
+                        duration = 5000,
+                        label = locale("mission.towing_vehicle"),
+                        useWhileDead = false,
+                        canCancel = true,
+                        disable = {
+                            move = true,
+                            car = true,
+                        },
+                        anim = {
+                            dict = 'mini@repair',
+                            clip = 'fixing_a_ped'
+                        },
+                    }) then
+                        StopAnimTask(cache.ped, "mini@repair", "fixing_a_ped", 1.0)
+                        AttachEntityToEntity(targetVehicle, vehicle, GetEntityBoneIndexByName(vehicle, 'bodyshell'), 0.0, -1.5 + -0.85, 0.0 + 1.15, 0, 0, 0, true, true, false, true, 0, true)
+                        FreezeEntityPosition(targetVehicle, true)
+                        CurrentTow = targetVehicle
+                        if NpcOn then
+                            RemoveBlip(CurrentBlip)
+                            exports.qbx_core:Notify(locale("mission.goto_depot"), "inform", 5000)
+                            CurrentBlip2 = AddBlipForCoord(sharedConfig.locations["dropoff"].coords.x, sharedConfig.locations["dropoff"].coords.y, sharedConfig.locations["dropoff"].coords.z)
+                            SetBlipColour(CurrentBlip2, 3)
+                            SetBlipRoute(CurrentBlip2, true)
+                            SetBlipRouteColour(CurrentBlip2, 3)
+                            drawDropOff = true
+                            drawDropOffMarker()
+                            --remove zone
+                            CurrentLocation.zoneCombo:remove()
                         end
+                        exports.qbx_core:Notify(locale("mission.vehicle_towed"), "success")
+                    else
+                        StopAnimTask(cache.ped, "mini@repair", "fixing_a_ped", 1.0)
+                        exports.qbx_core:Notify(locale("error.failed"), "error")
                     end
                 end
             end
@@ -326,6 +322,7 @@ RegisterNetEvent('qb-tow:client:TowVehicle', function()
                 useWhileDead = false,
                 canCancel = true,
                 disable = {
+                    move = true,
                     car = true,
                 },
                 anim = {
@@ -356,7 +353,57 @@ RegisterNetEvent('qb-tow:client:TowVehicle', function()
     else
         exports.qbx_core:Notify(locale("error.not_towing_vehicle"), "error")
     end
+end
+
+RegisterNetEvent('qb-tow:client:TowVehicle', function()
+    local coordA = GetEntityCoords(cache.ped)
+    local coordB = GetOffsetFromEntityInWorldCoords(cache.ped, 0.0, -30.0, 0.0)
+    toggleTow(cache.vehicle, getVehicleInDirection(coordA, coordB))
 end)
+
+if config.useTarget then
+    local lastTruck = cache.vehicle
+
+    lib.onCache('vehicle', function(vehicle)
+        if vehicle and isTowVehicle(vehicle) then lastTruck = vehicle end
+    end)
+
+    local function getLoadedTruck()
+        local truck = GetEntityAttachedTo(CurrentTow)
+        return truck ~= 0 and truck or lastTruck
+    end
+
+    exports.ox_target:addGlobalVehicle({
+        {
+            name = 'qbx_towjob:tow',
+            icon = 'fas fa-truck-pickup',
+            label = locale("info.tow"),
+            groups = {'tow', 'mechanic'},
+            distance = 2.5,
+            canInteract = function(entity)
+                if CurrentTow or lib.progressActive() or not lastTruck or entity == lastTruck then return false end
+                return isTowVehicle(lastTruck) and #(GetEntityCoords(lastTruck) - GetEntityCoords(entity)) < 11.0
+            end,
+            onSelect = function(data)
+                toggleTow(lastTruck, data.entity)
+            end
+        },
+        {
+            name = 'qbx_towjob:untow',
+            icon = 'fas fa-truck-pickup',
+            label = locale("mission.untowing_vehicle"),
+            groups = {'tow', 'mechanic'},
+            distance = 2.5,
+            canInteract = function(entity)
+                if not CurrentTow or lib.progressActive() then return false end
+                return entity == CurrentTow or entity == getLoadedTruck()
+            end,
+            onSelect = function()
+                toggleTow(getLoadedTruck())
+            end
+        }
+    })
+end
 
 RegisterNetEvent('qb-tow:client:TakeOutVehicle', function(data)
     local coords = sharedConfig.locations["vehicle"].coords
