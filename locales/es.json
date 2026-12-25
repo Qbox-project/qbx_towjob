@@ -12,7 +12,7 @@
     "success": {
         "paid_with_cash": "Depósito de %s$ pagado en efectivo",
         "paid_with_bank": "Depósito de %s$ pagado por transferencia bancaria",
-        "refund_to_cash": "Depósito de %s$ devuelto en efectivo",
+        "refund_to_cash": "Depósito de %s$ devuelto",
         "you_earned": "Has cobrado %s$"
     },
     "menu": {

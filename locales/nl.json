@@ -12,7 +12,7 @@
     "success": {
         "paid_with_cash": "$%s aanbetaling contant betaald",
         "paid_with_bank": "$%s aanbetaling betaald via bank",
-        "refund_to_cash": "$%s aanbetaling contant terugbetaald",
+        "refund_to_cash": "$%s aanbetaling terugbetaald",
         "you_earned": "Je hebt $%s verdiend"
     },
     "menu": {

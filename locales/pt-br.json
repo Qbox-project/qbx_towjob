@@ -12,7 +12,7 @@
     "success": {
         "paid_with_cash": "Depósito de $%s pago com dinheiro",
         "paid_with_bank": "Depósito de $%s pago do banco",
-        "refund_to_cash": "Depósito de $%s devolvido em dinheiro",
+        "refund_to_cash": "Depósito de $%s devolvido",
         "you_earned": "Você ganhou $%s"
     },
     "menu": {
