@@ -31,11 +31,11 @@
     "info": {
         "tow": "Coloca el vehículo en la parte de atrás de tu grúa de plataforma",
         "toggle_npc": "Alternar trabajos de NPC",
-        "skick": "Attempted exploit abuse"
+        "skick": "Intento de abuso de exploits"
     },
     "label": {
-        "payslip": "Payslip",
-        "vehicle": "Vehicle",
+        "payslip": "Pago",
+        "vehicle": "Vehículo",
         "npcz": "NPCZone"
     }
 }

@@ -31,11 +31,11 @@
     "info": {
         "tow": "Качете автомобила на платформата",
         "toggle_npc": "Започни работа",
-        "skick": "Attempted exploit abuse"
+        "skick": "Опит за злоупотреба с експлойт"
     },
     "label": {
-        "payslip": "Payslip",
-        "vehicle": "Vehicle",
+        "payslip": "Фиш за заплата",
+        "vehicle": "Автомобил",
         "npcz": "NPCZone"
     }
 }
