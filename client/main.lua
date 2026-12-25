@@ -12,6 +12,9 @@ local showMarker = false
 local CurrentBlip2 = nil
 local CurrentTow = nil
 local drawDropOff = false
+local jobBlips = {}
+local jobZones = {}
+local payslipTarget = nil
 
 -- Functions
 
@@ -103,7 +106,7 @@ local function CreateZone(type, number)
     end
 
     if config.useTarget and type == "main" then
-        exports.ox_target:addBoxZone({
+        payslipTarget = exports.ox_target:addBoxZone({
             name = boxName,
             coords = coords,
             size = size,
@@ -127,8 +130,13 @@ local function CreateZone(type, number)
                 TriggerEvent(event)
             end,
         })
+        if type == "towspots" then
+            CurrentLocation.zoneCombo = zone
+        else
+            jobZones[#jobZones + 1] = zone
+        end
         if type == "vehicle" then
-            lib.zones.box({
+            jobZones[#jobZones + 1] = lib.zones.box({
                 coords = coords,
                 size = vec3(20,20,10),
                 rotation = heading,
@@ -140,8 +148,6 @@ local function CreateZone(type, number)
                     TriggerEvent('qb-tow:client:ShowMarker', false)
                 end
             })
-        elseif type == "towspots" then
-            CurrentLocation.zoneCombo = zone
         end
     end
 end
@@ -228,8 +234,37 @@ local function CreateElements()
     AddTextComponentSubstringPlayerName(sharedConfig.locations["vehicle"].label)
     EndTextCommandSetBlipName(TowVehBlip)
 
+    jobBlips = {TowBlip, TowVehBlip}
     CreateZone("main")
     CreateZone("vehicle")
+end
+
+local function removeElements()
+    for i = 1, #jobBlips do
+        RemoveBlip(jobBlips[i])
+    end
+    for i = 1, #jobZones do
+        jobZones[i]:remove()
+    end
+    if payslipTarget then
+        exports.ox_target:removeZone(payslipTarget)
+    end
+    jobBlips = {}
+    jobZones = {}
+    payslipTarget = nil
+    showMarker = false
+end
+
+---@param job? table
+local function updateJob(job)
+    PlayerJob = job or {}
+
+    if PlayerJob.name == "tow" then
+        if #jobBlips == 0 then CreateElements() end
+    else
+        removeElements()
+        stopNpcJob()
+    end
 end
 -- Events
 
@@ -254,18 +289,14 @@ RegisterNetEvent('qb-tow:client:SpawnVehicle', function()
 end)
 
 RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function()
-    if PlayerJob.name == "tow" then
-        CreateElements()
-    end
+    updateJob(QBX.PlayerData.job)
 end)
 
-RegisterNetEvent('QBCore:Client:OnJobUpdate', function(JobInfo)
-    PlayerJob = JobInfo
-
-    if PlayerJob.name == "tow" then
-        CreateElements()
-    end
+RegisterNetEvent('QBCore:Client:OnPlayerUnload', function()
+    updateJob()
 end)
+
+RegisterNetEvent('QBCore:Client:OnJobUpdate', updateJob)
 
 RegisterNetEvent('jobs:client:ToggleNpc', function()
     if QBX.PlayerData.job.name == "tow" then
@@ -474,6 +505,10 @@ RegisterNetEvent('qb-tow:client:ShowMarker', function(active)
 
     showMarker = active
 end)
+
+if LocalPlayer.state.isLoggedIn then
+    updateJob(QBX.PlayerData.job)
+end
 
 -- Threads
 
