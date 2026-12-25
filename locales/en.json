@@ -12,7 +12,7 @@
     "success": {
         "paid_with_cash": "$%s Deposit Paid With Cash",
         "paid_with_bank": "$%s Deposit Paid From Bank",
-        "refund_to_cash": "$%s Deposit Paid With Cash",
+        "refund_to_cash": "$%s Deposit Returned",
         "you_earned": "You Earned $%s"
     },
     "menu": {
