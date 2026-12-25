@@ -287,6 +287,7 @@ RegisterNetEvent('qb-tow:client:SpawnVehicle', function()
     local plate = "TOWR"..lib.string.random('1111')
     local netId = lib.callback.await('qb-tow:server:spawnVehicle', false, vehicleInfo, coords, true)
     if not netId then return end
+    releaseVehicle()
     local timeout = 100
     while not NetworkDoesEntityExistWithNetworkId(netId) and timeout > 0 do
         Wait(10)
@@ -492,15 +493,13 @@ end)
 
 RegisterNetEvent('qb-tow:client:Vehicle', function()
     local vehicle = cache.vehicle
-    if not CurrentTow then
-        if vehicle and isTowVehicle(vehicle) then
-            DeleteVehicle(cache.vehicle)
-            TriggerServerEvent('qb-tow:server:DoBail', false)
-        else
-            MenuGarage()
-        end
-    else
+    if not vehicle or not isTowVehicle(vehicle) then
+        MenuGarage()
+    elseif CurrentTow then
         exports.qbx_core:Notify(locale("error.finish_work"), "error")
+    else
+        DeleteVehicle(cache.vehicle)
+        TriggerServerEvent('qb-tow:server:DoBail', false)
     end
 end)
 
