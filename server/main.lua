@@ -48,6 +48,10 @@ local function isWreck(vehicle)
     return GetVehicleEngineHealth(vehicle) < 0 or GetVehiclePetrolTankHealth(vehicle) < 0
 end
 
+local function isAbandoned(vehicle)
+    return GetPedInVehicleSeat(vehicle, -1) == 0 and #(GetEntityCoords(vehicle) - sharedConfig.locations.vehicle.coords.xyz) > 50.0
+end
+
 RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
     local src = source
     local player = exports.qbx_core:GetPlayer(src)
@@ -85,7 +89,7 @@ RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
         return
     end
     local lastTruck = truck and getJobVehicle(truck)
-    if lastTruck and not isWreck(lastTruck) then
+    if lastTruck and not isWreck(lastTruck) and not isAbandoned(lastTruck) then
         exports.qbx_core:Notify(src, locale('error.already_rented'), 'error')
         return
     end
