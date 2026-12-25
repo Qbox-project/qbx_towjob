@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Musisz być w auto lawecie",
         "too_far_away": "Jesteś zbyt daleko",
         "no_work_done": "Nie wykonałeś jeszcze żadnej pracy",
+        "already_rented": "Najpierw zwróć wynajęty pojazd",
         "no_deposit": "Wymagany depozyt %s$"
     },
     "success": {

@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Musíte být ve svém odtahovém vozidle",
         "too_far_away": "Jste příliš daleko",
         "no_work_done": "Zatím jste neudělali žádnou práci",
+        "already_rented": "Nejprve vraťte pronajaté vozidlo",
         "no_deposit": "Vyžadována záloha ve výši $%s"
     },
     "success": {

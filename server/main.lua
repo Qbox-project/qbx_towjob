@@ -43,6 +43,11 @@ local function getJobVehicle(job)
     if vehicle == job.vehicle and DoesEntityExist(vehicle) then return vehicle end
 end
 
+local function isWreck(vehicle)
+    -- below 0 the engine or the fuel tank burns, and the value stops there once no player is near
+    return GetVehicleEngineHealth(vehicle) < 0 or GetVehiclePetrolTankHealth(vehicle) < 0
+end
+
 RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
     local src = source
     local player = exports.qbx_core:GetPlayer(src)
@@ -71,9 +76,19 @@ RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
         return
     end
 
+    if not isAllowedTowTruck(vehInfo) then return end
+
     local truck = activeTrucks[citizenid]
-    local isTruckLost = truck and not getJobVehicle(truck)
-    if Bail[citizenid] and not isTruckLost or not isAllowedTowTruck(vehInfo) then return end
+    if Bail[citizenid] and not truck then
+        -- the deposit is paid already, only the truck is missing
+        TriggerClientEvent('qb-tow:client:SpawnVehicle', src)
+        return
+    end
+    local lastTruck = truck and getJobVehicle(truck)
+    if lastTruck and not isWreck(lastTruck) then
+        exports.qbx_core:Notify(src, locale('error.already_rented'), 'error')
+        return
+    end
 
     local paymentMethod
     if player.PlayerData.money.cash >= config.bailPrice then
@@ -94,6 +109,7 @@ RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
     end
 
     if not player.Functions.RemoveMoney(paymentMethod, config.bailPrice, 'tow-paid-bail') then return end
+    if lastTruck then DeleteEntity(lastTruck) end
     Bail[citizenid] = config.bailPrice
     activeTrucks[citizenid] = nil
     TriggerClientEvent('ox_lib:notify', src, {
@@ -166,8 +182,7 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
         if #(spawnCoords - sharedConfig.locations.vehicle.coords.xyz) > 5.0 then return end
         if #(GetEntityCoords(GetPlayerPed(source)) - sharedConfig.locations.vehicle.coords.xyz) > 8.0 then return end
         local citizenid = player.PlayerData.citizenid
-        local truck = activeTrucks[citizenid]
-        if truck and getJobVehicle(truck) then return end
+        if activeTrucks[citizenid] then return end
 
         spawning[source] = true
         local success, netId, vehicle = pcall(qbx.spawnVehicle, {model = model, spawnSource = sharedConfig.locations.vehicle.coords, warp = GetPlayerPed(source)})

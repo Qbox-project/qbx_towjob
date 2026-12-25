@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Sie müssen in Ihrem Abschleppfahrzeug sitzen",
         "too_far_away": "Du bist zu weit weg",
         "no_work_done": "Sie haben noch keine Arbeit erledigt",
+        "already_rented": "Gib zuerst dein gemietetes Fahrzeug zurück",
         "no_deposit": "$%s Kaution erforderlich"
     },
     "success": {

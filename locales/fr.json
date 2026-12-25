@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Vous devez être dans une dépanneuse",
         "too_far_away": "Vous êtes trop loin",
         "no_work_done": "Vous n'avez pas encore travaillé.",
+        "already_rented": "Rendez d'abord votre véhicule de location",
         "no_deposit": "$%s dépôt requis"
     },
     "success": {
