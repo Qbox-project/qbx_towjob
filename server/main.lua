@@ -237,3 +237,10 @@ AddEventHandler('playerDropped', function()
     activeJobs[source] = nil
     completedJobs[source] = nil
 end)
+
+AddEventHandler('onResourceStop', function(resource)
+    if resource ~= cache.resource then return end
+    for _, job in pairs(activeJobs) do
+        deleteJobVehicle(job)
+    end
+end)
