@@ -227,7 +227,13 @@ lib.callback.register('qb-tow:server:completeTow', function(source, netId)
     return true
 end)
 
+local function deleteJobVehicle(job)
+    local vehicle = job and getJobVehicle(job)
+    if vehicle then DeleteEntity(vehicle) end
+end
+
 AddEventHandler('playerDropped', function()
+    deleteJobVehicle(activeJobs[source])
     activeJobs[source] = nil
     completedJobs[source] = nil
 end)
