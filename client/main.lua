@@ -505,7 +505,7 @@ end)
 
 RegisterNetEvent('qb-tow:client:PaySlip', function()
     if JobsDone > 0 then
-        stopNpcJob()
+        if not CurrentTow then stopNpcJob() end
         JobsDone = 0
     end
     TriggerServerEvent('qb-tow:server:11101110')
