@@ -37,6 +37,12 @@ local function getTowspot(model, coords)
     end
 end
 
+local function getJobVehicle(job)
+    local vehicle = NetworkGetEntityFromNetworkId(job.netId)
+    -- network ids and handles are both reused, but not as the same pair
+    if vehicle == job.vehicle and DoesEntityExist(vehicle) then return vehicle end
+end
+
 RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
     local src = source
     local player = exports.qbx_core:GetPlayer(src)
@@ -172,9 +178,8 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
 
     local activeJob = activeJobs[source]
     if activeJob then
-        local activeVehicle = NetworkGetEntityFromNetworkId(activeJob.netId)
-        -- network ids are reused, so only a vehicle marked for this driver is the abandoned one
-        if DoesEntityExist(activeVehicle) and Entity(activeVehicle).state.towDriver == source then
+        local activeVehicle = getJobVehicle(activeJob)
+        if activeVehicle then
             if activeJob.expiresAt > os.time() and #(GetEntityCoords(activeVehicle) - towspot.coords) < 10.0 then return end
             DeleteEntity(activeVehicle)
         end
@@ -191,11 +196,10 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
         return
     end
 
-    Entity(vehicle).state:set('towDriver', source, false)
-
     local tripDistance = #(towspot.coords - sharedConfig.locations.dropoff.coords)
     activeJobs[source] = {
         netId = netId,
+        vehicle = vehicle,
         model = towspot.model,
         towspot = towspotIndex,
         earliestCompletion = os.time() + math.max(30, math.floor(tripDistance / 40)),
