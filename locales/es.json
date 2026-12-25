@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Debes estar en una grúa primero",
         "too_far_away": "Estás demasiado lejos",
         "no_work_done": "Aún no has hecho ningún encargo.",
+        "already_rented": "Primero devuelve el vehículo que has alquilado",
         "no_deposit": "Se necesita un depósito de %s$"
     },
     "success": {

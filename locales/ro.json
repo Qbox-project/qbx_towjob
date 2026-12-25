@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Trebuie sa fi in vehiculul de remorcare",
         "too_far_away": "Esti prea departe",
         "no_work_done": "Nu ai terminat taskurile atribuite",
+        "already_rented": "Returneaza mai intai vehiculul inchiriat",
         "no_deposit": "Este necesara suma de $%s ca depozit/garantie"
     },
     "success": {

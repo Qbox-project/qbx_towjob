@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Je moet in je sleepvoertuig zitten",
         "too_far_away": "Je bent te ver weg",
         "no_work_done": "Je hebt nog geen werk gedaan",
+        "already_rented": "Breng eerst je gehuurde voertuig terug",
         "no_deposit": "$%s aanbetaling vereist"
     },
     "success": {

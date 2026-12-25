@@ -6,6 +6,7 @@
         "not_towing_vehicle": "レッカー車に乗っている必要があります",
         "too_far_away": "離れすぎています",
         "no_work_done": "まだ作業を行っていません",
+        "already_rented": "先にレンタル車両を返却してください",
         "no_deposit": "$%s のデポジットが必要です"
     },
     "success": {

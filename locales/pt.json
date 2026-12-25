@@ -6,6 +6,7 @@
         "not_towing_vehicle": "Deves estar no teu veículo de reboque",
         "too_far_away": "Estás demasiado longe",
         "no_work_done": "Ainda não fizeste nenhum trabalho",
+        "already_rented": "Devolve primeiro o veículo alugado",
         "no_deposit": "É necessário um depósito de %s€"
     },
     "success": {
