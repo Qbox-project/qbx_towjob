@@ -56,8 +56,8 @@ RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
         if not Bail[citizenid] then return end
         player.Functions.AddMoney('bank', Bail[citizenid], 'tow-bail-paid')
         Bail[citizenid] = nil
-        local truck = activeTrucks[citizenid]
-        if truck and DoesEntityExist(truck) then DeleteEntity(truck) end
+        local truck = activeTrucks[citizenid] and getJobVehicle(activeTrucks[citizenid])
+        if truck then DeleteEntity(truck) end
         activeTrucks[citizenid] = nil
         TriggerClientEvent('ox_lib:notify', src, {
             id = 'bail_pay',
@@ -72,7 +72,7 @@ RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
     end
 
     local truck = activeTrucks[citizenid]
-    local isTruckLost = truck and not DoesEntityExist(truck)
+    local isTruckLost = truck and not getJobVehicle(truck)
     if Bail[citizenid] and not isTruckLost or not isAllowedTowTruck(vehInfo) then return end
 
     local paymentMethod
@@ -167,7 +167,7 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
         if #(GetEntityCoords(GetPlayerPed(source)) - sharedConfig.locations.vehicle.coords.xyz) > 8.0 then return end
         local citizenid = player.PlayerData.citizenid
         local truck = activeTrucks[citizenid]
-        if truck and DoesEntityExist(truck) then return end
+        if truck and getJobVehicle(truck) then return end
 
         spawning[source] = true
         local success, netId, vehicle = pcall(qbx.spawnVehicle, {model = model, spawnSource = sharedConfig.locations.vehicle.coords, warp = GetPlayerPed(source)})
@@ -185,7 +185,7 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
             DeleteEntity(vehicle)
             return
         end
-        activeTrucks[citizenid] = vehicle
+        activeTrucks[citizenid] = { netId = netId, vehicle = vehicle }
         return netId
     end
 
@@ -230,9 +230,9 @@ lib.callback.register('qb-tow:server:completeTow', function(source, netId)
     if not isTowDriver(player) or not job or math.type(netId) ~= 'integer' or netId ~= job.netId then return false end
     if os.time() < job.earliestCompletion or os.time() > job.expiresAt then return false end
 
-    local vehicle = NetworkGetEntityFromNetworkId(netId)
+    local vehicle = getJobVehicle(job)
     local ped = GetPlayerPed(source)
-    if not DoesEntityExist(vehicle) or ped == 0 then return false end
+    if not vehicle or ped == 0 then return false end
     if GetEntityModel(vehicle) ~= joaat(job.model) then return false end
     if #(GetEntityCoords(vehicle) - sharedConfig.locations.vehicle.coords.xyz) > 25.0 then return false end
     if #(GetEntityCoords(ped) - sharedConfig.locations.vehicle.coords.xyz) > 40.0 then return false end
