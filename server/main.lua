@@ -71,7 +71,9 @@ RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
         return
     end
 
-    if Bail[citizenid] or not isAllowedTowTruck(vehInfo) then return end
+    local truck = activeTrucks[citizenid]
+    local isTruckLost = truck and not DoesEntityExist(truck)
+    if Bail[citizenid] and not isTruckLost or not isAllowedTowTruck(vehInfo) then return end
 
     local paymentMethod
     if player.PlayerData.money.cash >= config.bailPrice then
@@ -93,6 +95,7 @@ RegisterNetEvent('qb-tow:server:DoBail', function(takeBail, vehInfo)
 
     if not player.Functions.RemoveMoney(paymentMethod, config.bailPrice, 'tow-paid-bail') then return end
     Bail[citizenid] = config.bailPrice
+    activeTrucks[citizenid] = nil
     TriggerClientEvent('ox_lib:notify', src, {
         id = 'bail_pay',
         title = 'Job Payment',
@@ -163,9 +166,16 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
         spawning[source] = true
         local success, netId, vehicle = pcall(qbx.spawnVehicle, {model = model, spawnSource = sharedConfig.locations.vehicle.coords, warp = GetPlayerPed(source)})
         spawning[source] = nil
-        if not success or not netId or not vehicle or vehicle == 0 then return end
         local currentPlayer = exports.qbx_core:GetPlayer(source)
-        if not Bail[citizenid] or not currentPlayer or currentPlayer.PlayerData.citizenid ~= citizenid then
+        local isSamePlayer = currentPlayer and currentPlayer.PlayerData.citizenid == citizenid
+        if not success or not netId or not vehicle or vehicle == 0 then
+            if isSamePlayer and Bail[citizenid] and currentPlayer.Functions.AddMoney('bank', Bail[citizenid], 'tow-bail-paid') then
+                Bail[citizenid] = nil
+                exports.qbx_core:Notify(source, locale('success.refund_to_cash', config.bailPrice), 'success')
+            end
+            return
+        end
+        if not Bail[citizenid] or not isSamePlayer then
             DeleteEntity(vehicle)
             return
         end
