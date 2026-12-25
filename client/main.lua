@@ -128,7 +128,7 @@ local function CreateZone(type, number)
             end,
         })
         if type == "vehicle" then
-            local zoneMark = lib.zones.box({
+            lib.zones.box({
                 coords = coords,
                 size = vec3(20,20,10),
                 rotation = heading,
@@ -140,35 +140,71 @@ local function CreateZone(type, number)
                     TriggerEvent('qb-tow:client:ShowMarker', false)
                 end
             })
-            CurrentLocation.zoneCombo = zoneMark
         elseif type == "towspots" then
             CurrentLocation.zoneCombo = zone
         end
     end
 end
 
-local function deliverVehicle(vehicle)
-    local completed = lib.callback.await('qb-tow:server:completeTow', false, VehToNet(vehicle))
-    if not completed then return end
+local function clearPickup()
+    if CurrentLocation.zoneCombo then
+        CurrentLocation.zoneCombo:remove()
+        CurrentLocation.zoneCombo = nil
+    end
+    if CurrentBlip then
+        RemoveBlip(CurrentBlip)
+        CurrentBlip = nil
+    end
+end
 
-    RemoveBlip(CurrentBlip2)
-    JobsDone += 1
-    VehicleSpawned = false
-    exports.qbx_core:Notify(locale("mission.delivered_vehicle"), "success")
-    exports.qbx_core:Notify(locale("mission.get_new_vehicle"))
+local function createPickup()
+    clearPickup()
 
     local randomLocation = getRandomVehicleLocation()
-    CurrentLocation.x = sharedConfig.locations["towspots"][randomLocation].coords.x
-    CurrentLocation.y = sharedConfig.locations["towspots"][randomLocation].coords.y
-    CurrentLocation.z = sharedConfig.locations["towspots"][randomLocation].coords.z
-    CurrentLocation.model = sharedConfig.locations["towspots"][randomLocation].model
-    CurrentLocation.id = randomLocation
+    local towspot = sharedConfig.locations["towspots"][randomLocation]
+    CurrentLocation = {
+        x = towspot.coords.x,
+        y = towspot.coords.y,
+        z = towspot.coords.z,
+        model = towspot.model,
+        id = randomLocation,
+    }
     CreateZone("towspots", randomLocation)
 
     CurrentBlip = AddBlipForCoord(CurrentLocation.x, CurrentLocation.y, CurrentLocation.z)
     SetBlipColour(CurrentBlip, 3)
     SetBlipRoute(CurrentBlip, true)
     SetBlipRouteColour(CurrentBlip, 3)
+end
+
+local function clearDropOff()
+    if CurrentBlip2 then
+        RemoveBlip(CurrentBlip2)
+        CurrentBlip2 = nil
+    end
+    drawDropOff = false
+end
+
+local function stopNpcJob()
+    NpcOn = false
+    VehicleSpawned = false
+    clearPickup()
+    clearDropOff()
+    CurrentLocation = {}
+end
+
+local function deliverVehicle(vehicle)
+    local completed = lib.callback.await('qb-tow:server:completeTow', false, VehToNet(vehicle))
+    if not completed then return end
+
+    clearDropOff()
+    JobsDone += 1
+    VehicleSpawned = false
+    exports.qbx_core:Notify(locale("mission.delivered_vehicle"), "success")
+    if not NpcOn then return end
+
+    exports.qbx_core:Notify(locale("mission.get_new_vehicle"))
+    createPickup()
 end
 
 local function CreateElements()
@@ -237,27 +273,11 @@ RegisterNetEvent('jobs:client:ToggleNpc', function()
             exports.qbx_core:Notify(locale("error.finish_work"), "error")
             return
         end
-        NpcOn = not NpcOn
         if NpcOn then
-            local randomLocation = getRandomVehicleLocation()
-            CurrentLocation.x = sharedConfig.locations["towspots"][randomLocation].coords.x
-            CurrentLocation.y = sharedConfig.locations["towspots"][randomLocation].coords.y
-            CurrentLocation.z = sharedConfig.locations["towspots"][randomLocation].coords.z
-            CurrentLocation.model = sharedConfig.locations["towspots"][randomLocation].model
-            CurrentLocation.id = randomLocation
-            CreateZone("towspots", randomLocation)
-
-            CurrentBlip = AddBlipForCoord(CurrentLocation.x, CurrentLocation.y, CurrentLocation.z)
-            SetBlipColour(CurrentBlip, 3)
-            SetBlipRoute(CurrentBlip, true)
-            SetBlipRouteColour(CurrentBlip, 3)
+            stopNpcJob()
         else
-            if DoesBlipExist(CurrentBlip) then
-                RemoveBlip(CurrentBlip)
-                CurrentLocation = {}
-                CurrentBlip = nil
-            end
-            VehicleSpawned = false
+            NpcOn = true
+            createPickup()
         end
     end
 end)
@@ -297,7 +317,7 @@ local function toggleTow(vehicle, targetVehicle)
                         FreezeEntityPosition(targetVehicle, true)
                         CurrentTow = targetVehicle
                         if NpcOn then
-                            RemoveBlip(CurrentBlip)
+                            clearPickup()
                             exports.qbx_core:Notify(locale("mission.goto_depot"), "inform", 5000)
                             CurrentBlip2 = AddBlipForCoord(sharedConfig.locations["dropoff"].coords.x, sharedConfig.locations["dropoff"].coords.y, sharedConfig.locations["dropoff"].coords.z)
                             SetBlipColour(CurrentBlip2, 3)
@@ -305,8 +325,6 @@ local function toggleTow(vehicle, targetVehicle)
                             SetBlipRouteColour(CurrentBlip2, 3)
                             drawDropOff = true
                             drawDropOffMarker()
-                            --remove zone
-                            CurrentLocation.zoneCombo:remove()
                         end
                         exports.qbx_core:Notify(locale("mission.vehicle_towed"), "success")
                     else
@@ -341,9 +359,8 @@ local function toggleTow(vehicle, targetVehicle)
                         deliverVehicle(CurrentTow)
                     end
                 end
-                RemoveBlip(CurrentBlip2)
+                clearDropOff()
                 CurrentTow = nil
-                drawDropOff = false
                 exports.qbx_core:Notify(locale("mission.vehicle_takenoff"), "success")
             else
                 StopAnimTask(cache.ped, "mini@repair", "fixing_a_ped", 1.0)
@@ -434,10 +451,9 @@ end)
 
 RegisterNetEvent('qb-tow:client:PaySlip', function()
     if JobsDone > 0 then
-        RemoveBlip(CurrentBlip)
+        stopNpcJob()
         TriggerServerEvent('qb-tow:server:11101110')
         JobsDone = 0
-        NpcOn = false
     else
         exports.qbx_core:Notify(locale("error.no_work_done"), "error")
     end
@@ -445,11 +461,12 @@ end)
 
 RegisterNetEvent('qb-tow:client:SpawnNPCVehicle', function()
     if VehicleSpawned then return end
-    local netId = lib.callback.await('qb-tow:server:spawnVehicle', false, CurrentLocation.model, vec3(CurrentLocation.x, CurrentLocation.y, CurrentLocation.z))
+    local location = CurrentLocation
+    local netId = lib.callback.await('qb-tow:server:spawnVehicle', false, location.model, vec3(location.x, location.y, location.z))
     if not netId then return end
     local veh = NetToVeh(netId)
     SetVehicleFuelLevel(veh, 0.0)
-    VehicleSpawned = true
+    if location == CurrentLocation then VehicleSpawned = true end
 end)
 
 RegisterNetEvent('qb-tow:client:ShowMarker', function(active)
