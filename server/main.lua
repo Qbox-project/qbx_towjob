@@ -167,14 +167,19 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
         return netId
     end
 
+    local towspotIndex, towspot = getTowspot(model, spawnCoords)
+    if not towspot or #(GetEntityCoords(GetPlayerPed(source)) - towspot.coords) > 60.0 then return end
+
     local activeJob = activeJobs[source]
     if activeJob then
         local activeVehicle = NetworkGetEntityFromNetworkId(activeJob.netId)
-        if activeJob.expiresAt > os.time() and DoesEntityExist(activeVehicle) then return end
+        -- network ids are reused, so only a vehicle marked for this driver is the abandoned one
+        if DoesEntityExist(activeVehicle) and Entity(activeVehicle).state.towDriver == source then
+            if activeJob.expiresAt > os.time() and #(GetEntityCoords(activeVehicle) - towspot.coords) < 10.0 then return end
+            DeleteEntity(activeVehicle)
+        end
         activeJobs[source] = nil
     end
-    local towspotIndex, towspot = getTowspot(model, spawnCoords)
-    if not towspot or #(GetEntityCoords(GetPlayerPed(source)) - towspot.coords) > 60.0 then return end
 
     spawning[source] = true
     local success, netId, vehicle = pcall(qbx.spawnVehicle, {model = towspot.model, spawnSource = towspot.coords})
@@ -185,6 +190,8 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
         DeleteEntity(vehicle)
         return
     end
+
+    Entity(vehicle).state:set('towDriver', source, false)
 
     local tripDistance = #(towspot.coords - sharedConfig.locations.dropoff.coords)
     activeJobs[source] = {
