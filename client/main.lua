@@ -298,6 +298,13 @@ end)
 
 RegisterNetEvent('QBCore:Client:OnJobUpdate', updateJob)
 
+RegisterNetEvent('qbx_core:client:onGroupUpdate', function(groupName, grade)
+    if groupName ~= "tow" or grade then return end
+
+    Wait(1000) -- SetJob removes the old grade first and adds the new one right after
+    updateJob(QBX.PlayerData.job)
+end)
+
 RegisterNetEvent('jobs:client:ToggleNpc', function()
     if QBX.PlayerData.job.name == "tow" then
         if CurrentTow then
