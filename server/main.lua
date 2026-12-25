@@ -111,13 +111,19 @@ end)
 RegisterNetEvent('qb-tow:server:11101110', function()
     local src = source
     local player = exports.qbx_core:GetPlayer(src)
-    local drops = completedJobs[src] or 0
-    if not isTowDriver(player) or drops < 1 then return end
+    if not isTowDriver(player) then return end
 
     local playerPed = GetPlayerPed(src)
     if playerPed == 0 or #(GetEntityCoords(playerPed) - sharedConfig.locations.main.coords.xyz) > 6.0 then return end
 
-    completedJobs[src] = nil
+    local citizenid = player.PlayerData.citizenid
+    local drops = completedJobs[citizenid] or 0
+    if drops < 1 then
+        exports.qbx_core:Notify(src, locale('error.no_work_done'), 'error')
+        return
+    end
+
+    completedJobs[citizenid] = nil
     drops = math.min(drops, 20)
     local bonus = 0
     local dropPrice = math.random(150, 170)
@@ -232,7 +238,8 @@ lib.callback.register('qb-tow:server:completeTow', function(source, netId)
     if #(GetEntityCoords(ped) - sharedConfig.locations.vehicle.coords.xyz) > 40.0 then return false end
 
     activeJobs[source] = nil
-    completedJobs[source] = (completedJobs[source] or 0) + 1
+    local citizenid = player.PlayerData.citizenid
+    completedJobs[citizenid] = (completedJobs[citizenid] or 0) + 1
     DeleteEntity(vehicle)
     return true
 end)
@@ -245,7 +252,6 @@ end
 AddEventHandler('playerDropped', function()
     deleteJobVehicle(activeJobs[source])
     activeJobs[source] = nil
-    completedJobs[source] = nil
 end)
 
 AddEventHandler('onResourceStop', function(resource)
