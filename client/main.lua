@@ -347,7 +347,7 @@ local function toggleTow(vehicle, targetVehicle)
                         AttachEntityToEntity(targetVehicle, vehicle, GetEntityBoneIndexByName(vehicle, 'bodyshell'), 0.0, -1.5 + -0.85, 0.0 + 1.15, 0, 0, 0, true, true, false, true, 0, true)
                         FreezeEntityPosition(targetVehicle, true)
                         CurrentTow = targetVehicle
-                        if NpcOn then
+                        if NpcOn and not CurrentBlip2 then
                             clearPickup()
                             exports.qbx_core:Notify(locale("mission.goto_depot"), "inform", 5000)
                             CurrentBlip2 = AddBlipForCoord(sharedConfig.locations["dropoff"].coords.x, sharedConfig.locations["dropoff"].coords.y, sharedConfig.locations["dropoff"].coords.z)
