@@ -44,8 +44,9 @@ local function getJobVehicle(job)
 end
 
 local function isWreck(vehicle)
-    -- below 0 the engine or the fuel tank burns, and the value stops there once no player is near
-    return GetVehicleEngineHealth(vehicle) < 0 or GetVehiclePetrolTankHealth(vehicle) < 0
+    local engine, tank = GetVehicleEngineHealth(vehicle), GetVehiclePetrolTankHealth(vehicle)
+    -- a dead engine reads 0, but both values also do until a client has reported them
+    return engine < 0 or tank < 0 or engine == 0 and tank > 0
 end
 
 local function isAbandoned(vehicle)
