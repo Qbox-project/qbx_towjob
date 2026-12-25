@@ -293,6 +293,7 @@ RegisterNetEvent('QBCore:Client:OnPlayerLoaded', function()
 end)
 
 RegisterNetEvent('QBCore:Client:OnPlayerUnload', function()
+    JobsDone = 0
     updateJob()
 end)
 
@@ -490,11 +491,9 @@ end)
 RegisterNetEvent('qb-tow:client:PaySlip', function()
     if JobsDone > 0 then
         stopNpcJob()
-        TriggerServerEvent('qb-tow:server:11101110')
         JobsDone = 0
-    else
-        exports.qbx_core:Notify(locale("error.no_work_done"), "error")
     end
+    TriggerServerEvent('qb-tow:server:11101110')
 end)
 
 RegisterNetEvent('qb-tow:client:SpawnNPCVehicle', function()
