@@ -207,7 +207,7 @@ lib.callback.register('qb-tow:server:spawnVehicle', function(source, model, coor
     spawning[source] = nil
     if not success or not netId or netId == 0 or not vehicle or vehicle == 0 then return end
     local currentPlayer = exports.qbx_core:GetPlayer(source)
-    if not currentPlayer or currentPlayer.PlayerData.citizenid ~= player.PlayerData.citizenid then
+    if not isTowDriver(currentPlayer) or currentPlayer.PlayerData.citizenid ~= player.PlayerData.citizenid then
         DeleteEntity(vehicle)
         return
     end
@@ -249,9 +249,27 @@ local function deleteJobVehicle(job)
     if vehicle then DeleteEntity(vehicle) end
 end
 
-AddEventHandler('playerDropped', function()
+---@param source number
+local function endJob(source)
     deleteJobVehicle(activeJobs[source])
     activeJobs[source] = nil
+end
+
+AddEventHandler('playerDropped', function()
+    endJob(source)
+end)
+
+AddEventHandler('QBCore:Server:OnPlayerUnload', endJob)
+
+AddEventHandler('QBCore:Server:OnJobUpdate', function(source, job)
+    if job.name ~= 'tow' then endJob(source) end
+end)
+
+AddEventHandler('qbx_core:server:onGroupUpdate', function(source, groupName, grade)
+    if groupName ~= 'tow' or grade then return end
+
+    Wait(1000) -- SetJob removes the old grade first and adds the new one right after
+    if not isTowDriver(exports.qbx_core:GetPlayer(source)) then endJob(source) end
 end)
 
 AddEventHandler('onResourceStop', function(resource)
