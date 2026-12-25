@@ -199,6 +199,18 @@ local function stopNpcJob()
     CurrentLocation = {}
 end
 
+local function releaseVehicle()
+    if not CurrentTow then return end
+
+    local truck = GetEntityAttachedTo(CurrentTow)
+    FreezeEntityPosition(CurrentTow, false)
+    if truck ~= 0 then
+        AttachEntityToEntity(CurrentTow, truck, 20, -0.0, -15.0, 1.0, 0.0, 0.0, 0.0, false, false, false, false, 20, true)
+    end
+    DetachEntity(CurrentTow, true, true)
+    CurrentTow = nil
+end
+
 local function deliverVehicle(vehicle)
     local completed = lib.callback.await('qb-tow:server:completeTow', false, VehToNet(vehicle))
     if not completed then return end
@@ -262,6 +274,7 @@ local function updateJob(job)
     if PlayerJob.name == "tow" then
         if #jobBlips == 0 then CreateElements() end
     else
+        if NpcOn or PlayerJob.name ~= "mechanic" then releaseVehicle() end
         removeElements()
         stopNpcJob()
     end
@@ -300,7 +313,7 @@ end)
 RegisterNetEvent('QBCore:Client:OnJobUpdate', updateJob)
 
 RegisterNetEvent('qbx_core:client:onGroupUpdate', function(groupName, grade)
-    if groupName ~= "tow" or grade then return end
+    if groupName ~= "tow" and groupName ~= "mechanic" or grade then return end
 
     Wait(1000) -- SetJob removes the old grade first and adds the new one right after
     updateJob(QBX.PlayerData.job)
@@ -337,6 +350,7 @@ local function toggleTow(vehicle, targetVehicle)
                 local towPos = GetEntityCoords(vehicle)
                 local targetPos = GetEntityCoords(targetVehicle)
                 if #(towPos - targetPos) < 11.0 then
+                    local jobName = PlayerJob.name
                     if lib.progressBar({
                         duration = 5000,
                         label = locale("mission.towing_vehicle"),
@@ -352,6 +366,8 @@ local function toggleTow(vehicle, targetVehicle)
                         },
                     }) then
                         StopAnimTask(cache.ped, "mini@repair", "fixing_a_ped", 1.0)
+                        if PlayerJob.name ~= jobName then return end
+
                         AttachEntityToEntity(targetVehicle, vehicle, GetEntityBoneIndexByName(vehicle, 'bodyshell'), 0.0, -1.5 + -0.85, 0.0 + 1.15, 0, 0, 0, true, true, false, true, 0, true)
                         FreezeEntityPosition(targetVehicle, true)
                         CurrentTow = targetVehicle
@@ -504,6 +520,10 @@ RegisterNetEvent('qb-tow:client:SpawnNPCVehicle', function()
     local veh = NetToVeh(netId)
     SetVehicleFuelLevel(veh, 0.0)
     if location == CurrentLocation then VehicleSpawned = true end
+end)
+
+AddEventHandler('onResourceStop', function(resource)
+    if resource == cache.resource then releaseVehicle() end
 end)
 
 RegisterNetEvent('qb-tow:client:ShowMarker', function(active)
